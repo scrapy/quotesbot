@@ -11,6 +11,10 @@
 
 BOT_NAME = 'quotesbot'
 
+# Keep smart quotes and other non-ASCII characters readable in JSON and CSV
+# exports instead of escaping them as Unicode sequences.
+FEED_EXPORT_ENCODING = 'utf-8'
+
 SPIDER_MODULES = ['quotesbot.spiders']
 NEWSPIDER_MODULE = 'quotesbot.spiders'
 
