@@ -22,12 +22,12 @@ NEWSPIDER_MODULE = 'quotesbot.spiders'
 ROBOTSTXT_OBEY = True
 
 # Configure maximum concurrent requests performed by Scrapy (default: 16)
-#CONCURRENT_REQUESTS = 32
+CONCURRENT_REQUESTS = 8
 
 # Configure a delay for requests for the same website (default: 0)
 # See http://scrapy.readthedocs.org/en/latest/topics/settings.html#download-delay
 # See also autothrottle settings and docs
-#DOWNLOAD_DELAY = 3
+DOWNLOAD_DELAY = 1
 # The download delay setting will honor only one of:
 #CONCURRENT_REQUESTS_PER_DOMAIN = 16
 #CONCURRENT_REQUESTS_PER_IP = 16
@@ -75,11 +75,11 @@ SQLITE_DB_PATH = 'quotes.db'
 
 # Enable and configure the AutoThrottle extension (disabled by default)
 # See http://doc.scrapy.org/en/latest/topics/autothrottle.html
-#AUTOTHROTTLE_ENABLED = True
+AUTOTHROTTLE_ENABLED = True
 # The initial download delay
-#AUTOTHROTTLE_START_DELAY = 5
+AUTOTHROTTLE_START_DELAY = 1
 # The maximum download delay to be set in case of high latencies
-#AUTOTHROTTLE_MAX_DELAY = 60
+AUTOTHROTTLE_MAX_DELAY = 10
 # The average number of requests Scrapy should be sending in parallel to
 # each remote server
 #AUTOTHROTTLE_TARGET_CONCURRENCY = 1.0
@@ -91,10 +91,23 @@ SQLITE_DB_PATH = 'quotes.db'
 # Cached pages are stored in .scrapy/httpcache/ and reused on later runs, so
 # repeat crawls don't hit the site. Delete that folder (or pass
 # -s HTTPCACHE_ENABLED=False) to fetch fresh pages.
+# Retry failed requests (the codes are Scrapy's defaults, set here so they're explicit).
+RETRY_ENABLED = True
+RETRY_TIMES = 3  # retries after the first attempt, so up to 4 tries
+RETRY_HTTP_CODES = [500, 502, 503, 504, 522, 524, 408, 429]
+
 HTTPCACHE_ENABLED = True
 HTTPCACHE_EXPIRATION_SECS = 0  # 0 = cached pages never expire
 #HTTPCACHE_DIR = 'httpcache'
-# Don't cache server errors or rate-limit responses, so a temporary failure
-# isn't replayed on every later run.
-HTTPCACHE_IGNORE_HTTP_CODES = [408, 429, 500, 502, 503, 504]
+# Don't cache any response that gets retried. The cache sits closer to the
+# downloader than the retry middleware, so a cached error would be replayed on
+# every retry and on every later run. Tied to RETRY_HTTP_CODES so they can't drift.
+HTTPCACHE_IGNORE_HTTP_CODES = list(RETRY_HTTP_CODES)
 #HTTPCACHE_STORAGE = 'scrapy.extensions.httpcache.FilesystemCacheStorage'
+
+# Log an error if a finished crawl scrapes fewer items than this (10 pages x 10
+# quotes today). Update it if the site changes size; 0 turns the check off.
+EXTENSIONS = {
+    'quotesbot.extensions.PaginationCheck': 500,
+}
+EXPECTED_MIN_ITEMS = 100

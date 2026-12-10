@@ -24,7 +24,7 @@ scrapy crawl toscrape-css -s SQLITE_DB_PATH=/path/other.db   # write to a differ
 sqlite3 quotes.db "SELECT author, text FROM quotes LIMIT 5"   # inspect stored quotes
 ```
 
-The HTTP cache is on (`HTTPCACHE_ENABLED`, pages never expire). After the first crawl, pages come from `.scrapy/httpcache/` (gitignored), and the stats show `httpcache/hit` instead of downloads. So a change to the site won't show up until you delete that folder or pass `-s HTTPCACHE_ENABLED=False`. Responses with error codes (5xx, 408, 429) aren't cached.
+The HTTP cache is on (`HTTPCACHE_ENABLED`, pages never expire). After the first crawl, pages come from `.scrapy/httpcache/` (gitignored), and the stats show `httpcache/hit` instead of downloads. So a change to the site won't show up until you delete that folder or pass `-s HTTPCACHE_ENABLED=False`. Any response with a retried error code (`RETRY_HTTP_CODES`: 500, 502, 503, 504, 522, 524, 408, 429) isn't cached, so a temporary failure isn't replayed on retries or later runs.
 
 ## Tests
 
@@ -49,7 +49,8 @@ To check a crawl change end to end, also run both spiders and compare their outp
   1. `CleanQuotePipeline` drops items whose author or text is missing, empty or only whitespace. It trims the author and strips surrounding whitespace and curly quotes `“ ”` from `text`.
   2. `DedupPipeline` drops repeated quote text within one run.
   3. `SQLitePipeline` upserts each item into the `quotes` table of a SQLite file. Rows are unique on `text`, so re-running a crawl, or running both spiders, still leaves 100 rows. `tags` is stored as a JSON array string.
+- `extensions.py` has `PaginationCheck`, enabled in `EXTENSIONS`. The spiders stop quietly when a page has no `li.next`, so when a run ends with reason `finished` it logs an error (and sets the `pagination/short_crawl` stat) if fewer than `EXPECTED_MIN_ITEMS` (100) items were scraped. Smoke runs such as `CLOSESPIDER_PAGECOUNT=1` aren't checked. Use `-s EXPECTED_MIN_ITEMS=0` to turn it off.
 - Because of `CleanQuotePipeline`, items in `-O` output files no longer have curly quotes around `text`.
 - `items.py` (`QuotesbotItem`) is an unused `scrapy startproject` stub; the spiders yield plain dicts.
-- `settings.py` is mostly the default template. Its active non-defaults are `ROBOTSTXT_OBEY = True`, `ITEM_PIPELINES`, the HTTP cache settings, and `SQLITE_DB_PATH` (default `quotes.db`, relative to where `scrapy` runs, and gitignored).
+- `settings.py` is mostly the default template. Its active non-defaults are `ROBOTSTXT_OBEY = True`, `ITEM_PIPELINES`, `EXTENSIONS` with `EXPECTED_MIN_ITEMS`, the politeness settings (`DOWNLOAD_DELAY = 1`, `CONCURRENT_REQUESTS = 8`, AutoThrottle on), the retry settings (`RETRY_TIMES = 3` and the explicit `RETRY_HTTP_CODES`), the HTTP cache settings, and `SQLITE_DB_PATH` (default `quotes.db`, relative to where `scrapy` runs, and gitignored). Uncached crawls take about 13 s because of the 1 s delay; cached ones take about 1 s.
 - Spider filenames contain hyphens, so they can't be imported as normal Python modules. Scrapy discovers them via `SPIDER_MODULES`, and they're referenced by their `name` attribute.
