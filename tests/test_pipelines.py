@@ -58,6 +58,12 @@ def test_clean_leaves_text_without_curly_quotes_unchanged(spider):
     assert CleanQuotePipeline().process_item(item, spider)["text"] == "Plain text, no quotes."
 
 
+# Whitespace inside the curly quotes must go too (site has "“… equally. ”")
+def test_clean_strips_whitespace_inside_curly_quotes(spider):
+    item = quote("“I hate everyone equally. ”")
+    assert CleanQuotePipeline().process_item(item, spider)["text"] == "I hate everyone equally."
+
+
 # B5 (edge)
 def test_clean_drops_item_with_no_text(spider):
     with pytest.raises(DropItem):

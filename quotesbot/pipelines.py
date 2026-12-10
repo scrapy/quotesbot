@@ -10,7 +10,7 @@ from scrapy.exceptions import DropItem
 
 
 class CleanQuotePipeline:
-    """Drop quotes with no text or author, and strip the curly quotes around the text.
+    """Drop quotes with no text or author, and strip the curly quotes (and any space inside them) around the text.
 
     Missing (None), empty and whitespace-only values all count as "no value".
     """
@@ -19,7 +19,7 @@ class CleanQuotePipeline:
         author = (item.get("author") or "").strip()
         if not author:
             raise DropItem(f"Missing author: {item!r}")
-        text = (item.get("text") or "").strip().strip("“”")
+        text = (item.get("text") or "").strip().strip("“”").strip()
         if not text:
             raise DropItem(f"Missing text: {item!r}")
         item["author"] = author
