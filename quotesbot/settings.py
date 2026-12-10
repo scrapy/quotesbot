@@ -64,9 +64,14 @@ ROBOTSTXT_OBEY = True
 
 # Configure item pipelines
 # See http://scrapy.readthedocs.org/en/latest/topics/item-pipeline.html
-#ITEM_PIPELINES = {
-#    'quotesbot.pipelines.SomePipeline': 300,
-#}
+ITEM_PIPELINES = {
+    'quotesbot.pipelines.CleanQuotePipeline': 300,
+    'quotesbot.pipelines.DedupPipeline': 400,
+    'quotesbot.pipelines.SQLitePipeline': 800,
+}
+
+# SQLite file written by SQLitePipeline (relative to where you run scrapy)
+SQLITE_DB_PATH = 'quotes.db'
 
 # Enable and configure the AutoThrottle extension (disabled by default)
 # See http://doc.scrapy.org/en/latest/topics/autothrottle.html
@@ -83,8 +88,13 @@ ROBOTSTXT_OBEY = True
 
 # Enable and configure HTTP caching (disabled by default)
 # See http://scrapy.readthedocs.org/en/latest/topics/downloader-middleware.html#httpcache-middleware-settings
-#HTTPCACHE_ENABLED = True
-#HTTPCACHE_EXPIRATION_SECS = 0
+# Cached pages are stored in .scrapy/httpcache/ and reused on later runs, so
+# repeat crawls don't hit the site. Delete that folder (or pass
+# -s HTTPCACHE_ENABLED=False) to fetch fresh pages.
+HTTPCACHE_ENABLED = True
+HTTPCACHE_EXPIRATION_SECS = 0  # 0 = cached pages never expire
 #HTTPCACHE_DIR = 'httpcache'
-#HTTPCACHE_IGNORE_HTTP_CODES = []
+# Don't cache server errors or rate-limit responses, so a temporary failure
+# isn't replayed on every later run.
+HTTPCACHE_IGNORE_HTTP_CODES = [408, 429, 500, 502, 503, 504]
 #HTTPCACHE_STORAGE = 'scrapy.extensions.httpcache.FilesystemCacheStorage'
